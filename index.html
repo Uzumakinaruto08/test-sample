@@ -1,0 +1,2249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>F-Series Data Records Management System</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <script>
+    window.tailwind = window.tailwind || {};
+    window.tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              800: '#1e3a5f',
+              900: '#152a45',
+            },
+            ice: {
+              100: '#dbeafe',
+              200: '#bfdbfe',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- =======================================================================
+       SEPARATED CSS STYLES SECTION
+       ======================================================================= -->
+  <style id="separated-css-styles">
+    /* Custom thin scrollbars for high-density spreadsheet grid */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .grid-cell-active {
+      outline: 2px solid #16a34a !important;
+      outline-offset: -2px;
+      background-color: #f0fdf4 !important;
+      font-weight: 700;
+    }
+
+    /* Fallback core layout rules if Tailwind CDN is blocked or slow on GitHub Pages */
+    .hidden {
+      display: none !important;
+    }
+    .fixed {
+      position: fixed;
+    }
+    .inset-0 {
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+    }
+    .z-50 {
+      z-index: 50;
+    }
+  </style>
+</head>
+<!-- =======================================================================
+     SEPARATED HTML MARKUP SECTION
+     ======================================================================= -->
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Top Navigation & Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-[1920px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-[#1e3a5f] text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="table-2" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">F-Series Data Records Management System</h1>
+            <span class="px-2 py-0.5 text-[11px] font-mono font-semibold bg-blue-50 text-[#1e3a5f] border border-blue-200 rounded">F-SERIES_DATA_LIST</span>
+          </div>
+          <p class="text-xs text-slate-500">Tax Declaration (TD) Category Tracking &amp; Cross-Process Search</p>
+        </div>
+      </div>
+
+      <!-- Primary Action Toolbar -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Quick Search Bar in Header -->
+        <div class="relative flex-1 sm:flex-initial sm:w-64">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input 
+            type="text" 
+            id="quickSearchInput" 
+            placeholder="Quick lookup TD (e.g. F-009-24039)..." 
+            class="w-full pl-9 pr-8 py-2 text-xs font-mono bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e3a5f] focus:bg-white transition"
+          />
+          <button id="clearQuickSearch" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <button onclick="openAddModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#1e3a5f] hover:bg-[#152a45] text-white text-xs font-semibold rounded-lg shadow-sm transition cursor-pointer">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>Add TD Number</span>
+        </button>
+
+        <button onclick="openBulkModal()" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-medium rounded-lg shadow-xs transition cursor-pointer">
+        <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg shadow-xs transition cursor-pointer">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Export CSV</span>
+        </button>
+
+        <button id="headerClearAllBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-medium rounded-lg shadow-xs transition cursor-pointer">
+          <i data-lucide="trash-2" class="w-4 h-4 text-red-600"></i>
+          <span class="hidden sm:inline">Clear All</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Sub-Bar: Navigation Tabs & Active Cell Indicator -->
+    <div class="bg-slate-50 border-t border-slate-200 px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <!-- Navigation Tabs -->
+      <nav id="mainTabNav" class="flex space-x-1 overflow-x-auto" aria-label="Tabs">
+        <button data-tab="dashboard" id="tab-dashboard" type="button" class="tab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-[#1e3a5f] text-[#1e3a5f] flex items-center gap-2 whitespace-nowrap cursor-pointer">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
+          Dashboard
+        </button>
+        <button data-tab="grid" id="tab-grid" type="button" class="tab-btn px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2 whitespace-nowrap cursor-pointer">
+          <i data-lucide="grid" class="w-3.5 h-3.5"></i>
+          Category Tracking Grid
+        </button>
+        <button data-tab="cancellation" id="tab-cancellation" type="button" class="tab-btn px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2 whitespace-nowrap cursor-pointer">
+          <i data-lucide="file-x-2" class="w-3.5 h-3.5"></i>
+          Cancellation
+        </button>
+        <button data-tab="lienlevy" id="tab-lienlevy" type="button" class="tab-btn px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2 whitespace-nowrap cursor-pointer">
+          <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+          <span>Lien / Levy / Lifting</span>
+          <span id="navLienLevyCount" class="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-full bg-blue-100 text-[#1e3a5f]">0</span>
+        </button>
+        <button data-tab="search" id="tab-search" type="button" class="tab-btn px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2 whitespace-nowrap cursor-pointer">
+          <i data-lucide="search-check" class="w-3.5 h-3.5"></i>
+          Search &amp; Summary
+        </button>
+        <button data-tab="table" id="tab-table" type="button" class="tab-btn px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2 whitespace-nowrap cursor-pointer">
+          <i data-lucide="list" class="w-3.5 h-3.5"></i>
+          All Records Table
+        </button>
+      </nav>
+
+      <!-- Active Cell Formula Bar Indicator (Excel-style touch) -->
+      <div class="hidden md:flex items-center gap-2 text-xs font-mono text-slate-600 py-1">
+        <span class="px-2 py-0.5 bg-white border border-slate-300 rounded text-[11px] font-bold text-[#1e3a5f]" id="formulaCellRef">A6</span>
+        <span class="text-slate-400 italic font-serif">fx</span>
+        <span class="px-2.5 py-0.5 bg-white border border-slate-200 rounded min-w-[140px] text-slate-400" id="formulaCellValue">—</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1920px] w-full mx-auto px-4 sm:px-6 py-4 space-y-4">
+
+    <!-- VIEW 0: DASHBOARD OVERVIEW -->
+    <section id="view-dashboard" class="space-y-4">
+      <!-- Dashboard Title Banner -->
+      <div class="bg-[#1e3a5f] text-white rounded-xl border border-[#152a45] px-4 py-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-widest text-blue-200">CITY ASSESSOR'S OFFICE - MUNTINLUPA</p>
+          <h2 class="text-base sm:text-lg font-extrabold tracking-wide uppercase">DATA RECORDS MANAGEMENTS</h2>
+        </div>
+        <span class="text-[11px] font-mono bg-white/10 border border-white/15 px-2.5 py-1 rounded-lg text-blue-100 self-start sm:self-auto">
+          DASHBOARD OVERVIEW
+        </span>
+      </div>
+
+      <!-- KPI & Distribution Summary Bar -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <!-- KPI 1: Total Category Entries -->
+        <div class="md:col-span-3 bg-white rounded-xl border border-slate-200 p-3.5 shadow-xs flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Tracked Entries</p>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span id="kpiTotalEntries" class="text-2xl font-extrabold text-slate-900 font-mono">0</span>
+              <span class="text-xs text-emerald-600 font-medium">11 Categories</span>
+            </div>
+          </div>
+          <div class="w-10 h-10 rounded-lg bg-blue-50 text-[#1e3a5f] flex items-center justify-center">
+            <i data-lucide="layers" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <!-- KPI 2: Unique TD Numbers -->
+        <div class="md:col-span-3 bg-white rounded-xl border border-slate-200 p-3.5 shadow-xs flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Unique TD Numbers</p>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span id="kpiUniqueTDs" class="text-2xl font-extrabold text-slate-900 font-mono">0</span>
+              <span id="kpiOverlapBadge" class="text-[11px] px-1.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded font-medium">0 Multi-tagged</span>
+            </div>
+          </div>
+          <div class="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <!-- KPI 3: Cancellation Records -->
+        <div class="md:col-span-2 bg-white rounded-xl border border-slate-200 p-3.5 shadow-xs flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Cancellation</p>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span id="kpiCancellationCount" class="text-2xl font-extrabold text-[#dc2626] font-mono">0</span>
+            </div>
+          </div>
+          <div class="w-10 h-10 rounded-lg bg-red-50 text-[#dc2626] flex items-center justify-center">
+            <i data-lucide="file-x-2" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <!-- KPI 3B: Lien / Levy / Lifting Records -->
+        <div class="md:col-span-2 bg-white rounded-xl border border-slate-200 p-3.5 shadow-xs flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Lien/Levy/Lift</p>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span id="kpiLienLevyCount" class="text-2xl font-extrabold text-[#1e3a5f] font-mono">0</span>
+            </div>
+          </div>
+          <div class="w-10 h-10 rounded-lg bg-blue-50 text-[#1e3a5f] flex items-center justify-center">
+            <i data-lucide="shield-alert" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <!-- KPI 4: Category Breakdown Mini Distribution Bar -->
+        <div class="md:col-span-2 bg-white rounded-xl border border-slate-200 p-3.5 shadow-xs flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Volume Share</span>
+            <span class="text-[11px] font-mono text-slate-400">11 Cols</span>
+          </div>
+          <div id="distributionBar" class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex mt-2 border border-slate-200">
+            <div class="w-full h-full bg-slate-200"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dashboard Summary Cards: 11 Categories & Cancellation Breakdown -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Left 8 Cols: 11 Category Counters Snapshot -->
+        <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Category Tracking Summary</h2>
+              <p class="text-xs text-slate-500">Live record counts across all 11 F-Series tracking categories. Click any card to open the grid.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-500">Top Category:</span>
+              <span id="kpiTopCategory" class="text-xs font-extrabold text-[#1e3a5f]">NONE</span>
+              <span id="kpiTopCategoryCount" class="text-xs font-bold text-[#dc2626] font-mono">(0)</span>
+            </div>
+          </div>
+
+          <div id="dashboardCategoryCards" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Right 4 Cols: Cancellation Overview & Quick Actions -->
+        <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="border-b border-slate-100 pb-2.5">
+              <h2 class="text-sm font-bold text-slate-900">Cancellation &amp; Office Modules</h2>
+              <p class="text-xs text-slate-500">City Assessor's Office - Muntinlupa Notice of Cancellation records.</p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#1e3a5f]">Notice of Cancellation</span>
+                <span id="dashCancellationBadge" class="px-2 py-0.5 text-[11px] font-mono font-bold rounded bg-red-50 text-[#dc2626] border border-red-200">0 Records</span>
+              </div>
+              <p class="text-xs text-slate-600">Track cancelled Tax Declarations by TD Number, Name, Date, Cancellation Details, Remarks, and Status.</p>
+              <div class="pt-1 flex flex-wrap gap-2">
+                <button id="dashOpenCancellationBtn" type="button" class="px-3 py-1.5 bg-[#1e3a5f] hover:bg-[#152a45] text-white text-xs font-semibold rounded-lg transition cursor-pointer">
+                  Open Cancellation
+                </button>
+                <button id="dashAddCancellationBtn" type="button" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold rounded-lg transition cursor-pointer">
+                  + Add Cancellation
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <span>Workspace Status</span>
+            <span class="font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lien / Levy / Lifting Quick Summary Card on Dashboard -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#1e3a5f]">DATA NOTICE LIEN/LEVY/LIFTING LEDGER</span>
+            <span id="dashLevyOnlyBadge" class="px-2 py-0.5 text-[10px] font-mono font-bold rounded bg-amber-50 text-amber-800 border border-amber-200">0 Levy</span>
+          </div>
+          <h3 class="text-sm font-bold text-slate-900 mt-0.5">Lien, Levy &amp; Lifting Ledger Records</h3>
+          <p class="text-xs text-slate-500">Track Date of Received, TD No., Notice type (Lien / Levy / Lifting), Classification, and live search match status.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="dashLienLevyBadge" class="px-2.5 py-1 text-xs font-mono font-bold rounded-lg bg-blue-50 text-[#1e3a5f] border border-blue-200">0 Records</span>
+          <button id="dashOpenLienLevyBtn" type="button" class="px-3 py-1.5 bg-[#1e3a5f] hover:bg-[#152a45] text-white text-xs font-semibold rounded-lg transition cursor-pointer">
+            Open Lien / Levy / Lifting
+          </button>
+          <button id="dashJumpLevyBtn" type="button" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold rounded-lg transition cursor-pointer">
+            Levy Records
+          </button>
+          <button id="dashAddLienLevyBtn" type="button" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold rounded-lg transition cursor-pointer">
+            + Add Lien / Levy / Lifting
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: CATEGORY TRACKING GRID (Main Spreadsheet View) -->
+    <section id="view-grid" class="hidden space-y-3">
+      <!-- Spreadsheet Grid Toolbar -->
+      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-xs flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-semibold text-slate-700">Grid Controls:</span>
+          <button id="gridAddTdBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#1e3a5f] hover:bg-[#152a45] text-white font-semibold rounded-lg transition cursor-pointer">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add TD
+          </button>
+          <button id="gridBulkImportBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg transition cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Bulk Import
+          </button>
+          <button id="gridClearAllBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-medium rounded-lg transition cursor-pointer">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear All
+          </button>
+        </div>
+        <div class="text-[11px] text-slate-500">
+          Click any TD cell to inspect or edit categories. Multi-category TDs show a badge.
+        </div>
+      </div>
+
+      <!-- Spreadsheet Grid Container -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="overflow-x-auto max-h-[68vh]">
+          <table class="w-full border-collapse text-left">
+            <thead class="sticky top-0 z-20">
+              <!-- Row 1-3 Banner Matching Excel Sheet -->
+              <tr class="bg-[#1e3a5f] text-white">
+                <th colspan="12" class="py-2.5 px-4 text-xs sm:text-sm font-extrabold tracking-wider uppercase border-b border-[#152a45]">
+                  CATEGORY TRACKING GRID — F-SERIES TAX DECLARATIONS
+                </th>
+              </tr>
+              <!-- Row 4: 11 Category Column Headers -->
+              <tr class="bg-[#1e3a5f] text-white text-[11px] font-bold uppercase tracking-wider">
+                <th class="w-12 py-2 px-2 text-center bg-[#152a45] border-r border-slate-700 sticky left-0 z-20">#</th>
+                <th class="py-2 px-2.5 border-r border-slate-700 whitespace-nowrap">TRANSFER</th>
+                <th class="py-2 px-2.5 border-r border-slate-700 whitespace-nowrap">NEW</th>
+                <th class="py-2 px-2.5 border-r border-slate-700 whitespace-nowrap">CERTIFIED</th>
+                <th class="py-2 px-2.5 border-r border-slate-700 whitespace-nowrap">REVISION</th>
+                <th class="py-2 px-2.5 border-r border-slate-700 whitespace-nowrap">DEMOLISHED</th>
+                <th class="py-2 px-2.5 border-r border-slate-700 whitespace-nowrap">RE-ASSESSMENT</th>
+                <th class="py-2 px-2.5 border-r border-slate-700 whitespace-nowrap">RE-SCAN</th>
+                <th class="py-2 px-2.5 border-r border-slate-700 whitespace-nowrap">RE-UPLOAD</th>
+                <th class="py-2 px-2.5 border-r border-slate-700 whitespace-nowrap">SEGREGATION</th>
+                <th class="py-2 px-2.5 border-r border-slate-700 whitespace-nowrap">RE-CLASSIFICATION</th>
+                <th class="py-2 px-2.5 whitespace-nowrap">CONSOLIDATION</th>
+              </tr>
+              <!-- Row 5: Ice-Blue Count Row in Bold Red -->
+              <tr id="gridCounterRow" class="bg-[#dbeafe] text-[#dc2626] font-mono font-extrabold text-sm border-b-2 border-slate-300">
+                <!-- Populated dynamically -->
+              </tr>
+            </thead>
+            <tbody id="trackingGridBody" class="divide-y divide-slate-200 text-xs font-mono">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1B: CANCELLATION RECORDS (City Assessor's Office - Muntinlupa) -->
+    <section id="view-cancellation" class="hidden space-y-3">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <!-- Office & Sheet Title Banner -->
+        <div class="p-4 border-b border-slate-200 bg-slate-50/70 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div>
+            <p class="text-xs sm:text-sm font-extrabold tracking-wide text-[#1e3a5f] uppercase">CITY ASSESSOR'S OFFICE - MUNTINLUPA</p>
+            <h2 class="text-base sm:text-lg font-extrabold tracking-wide text-slate-900 uppercase">NOTICE OF CANCELLATION DATA RECORD</h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="addCancellationBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#1e3a5f] hover:bg-[#152a45] text-white text-xs font-semibold rounded-lg shadow-xs transition cursor-pointer">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Add Cancellation Record</span>
+            </button>
+            <button id="exportCancellationCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-xs transition cursor-pointer">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Export Cancellation CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Keyword Search & Status Filter Strip -->
+        <div class="px-4 py-3 bg-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="relative flex-1 max-w-md">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input
+              type="text"
+              id="cancelKeywordInput"
+              placeholder="Search TD number, name, cancellation details, remarks..."
+              class="w-full pl-9 pr-3 py-1.5 text-xs font-mono bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e3a5f] focus:bg-white text-slate-900"
+            />
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label for="cancelStatusFilter" class="text-xs font-semibold text-slate-600">Status:</label>
+            <select id="cancelStatusFilter" class="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]">
+              <option value="ALL">ALL</option>
+              <option value="Cancelled">Cancelled</option>
+              <option value="Pending">Pending</option>
+              <option value="Processed">Processed</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Cancellation Data Table -->
+        <div class="overflow-x-auto max-h-[62vh]">
+          <table class="w-full min-w-[920px] text-left border-collapse">
+            <thead class="bg-[#1e3a5f] text-white text-[11px] uppercase tracking-wider sticky top-0 z-10">
+              <tr>
+                <th class="w-32 py-2.5 px-3 border-r border-slate-700 whitespace-nowrap">DATE</th>
+                <th class="w-40 py-2.5 px-3 border-r border-slate-700 whitespace-nowrap">TD NUMBER</th>
+                <th class="w-48 py-2.5 px-3 border-r border-slate-700 whitespace-nowrap">NAME</th>
+                <th class="py-2.5 px-3 border-r border-slate-700">CANCELLATION DETAILS</th>
+                <th class="w-36 py-2.5 px-3 border-r border-slate-700 whitespace-nowrap">REMARKS</th>
+                <th class="w-36 py-2.5 px-3 border-r border-slate-700 whitespace-nowrap">STATUS</th>
+                <th class="w-32 py-2.5 px-3 text-center whitespace-nowrap">ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="cancellationTableBody" class="divide-y divide-slate-200 text-xs bg-white">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+          <span id="cancellationFooterCount">Showing 0 cancellation records</span>
+          <span class="font-mono text-[11px]">CANCELLATION TAX DECLARATION</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1C: DATA NOTICE LIEN / LEVY / LIFTING LEDGER -->
+    <section id="view-lienlevy" class="hidden space-y-3">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <!-- Ledger Title Banner -->
+        <div class="p-4 border-b border-slate-200 bg-slate-50/70 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div>
+            <p class="text-xs sm:text-sm font-extrabold tracking-wide text-[#1e3a5f] uppercase">CITY ASSESSOR'S OFFICE - MUNTINLUPA</p>
+            <h2 class="text-base sm:text-lg font-extrabold tracking-wide text-slate-900 uppercase">DATA NOTICE LIEN/LEVY/LIFTING LEDGER</h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="addLienLevyBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#1e3a5f] hover:bg-[#152a45] text-white text-xs font-semibold rounded-lg shadow-xs transition cursor-pointer">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>+ Add Lien / Levy / Lifting</span>
+            </button>
+            <button id="exportLienLevyCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-xs transition cursor-pointer">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Enter Search Term & Matching Rows Strip -->
+        <div class="px-4 py-3 bg-white border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <label for="lienSearchTermInput" class="text-xs sm:text-sm font-bold text-[#1e3a5f]">Enter Search Term:</label>
+            <input
+              type="text"
+              id="lienSearchTermInput"
+              placeholder="e.g., F-005-27925"
+              class="px-3 py-1.5 text-xs sm:text-sm font-mono font-bold text-[#1e3a5f] bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e3a5f] focus:bg-white"
+            />
+            <span class="text-xs italic text-slate-600 ml-1">Matching Rows:</span>
+            <span id="lienMatchingRowsCount" class="text-sm font-extrabold font-mono text-[#1e3a5f]">0</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="lienNoticePills" class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold">
+              <button type="button" data-notice-pill="ALL" class="lien-notice-pill px-2.5 py-1 rounded-md bg-[#1e3a5f] text-white cursor-pointer">ALL</button>
+              <button type="button" data-notice-pill="LIEN" class="lien-notice-pill px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer">LIEN</button>
+              <button type="button" data-notice-pill="LEVY" class="lien-notice-pill px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer">LEVY</button>
+              <button type="button" data-notice-pill="LIFTING" class="lien-notice-pill px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer">LIFTING</button>
+            </div>
+            <label for="lienNoticeFilter" class="text-xs font-semibold text-slate-600">Notice:</label>
+            <select id="lienNoticeFilter" class="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]">
+              <option value="ALL">ALL</option>
+              <option value="LIEN">LIEN</option>
+              <option value="LEVY">LEVY</option>
+              <option value="LIFTING">LIFTING</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Ledger Table -->
+        <div class="overflow-x-auto max-h-[60vh]">
+          <table class="w-full min-w-[820px] text-left border-collapse">
+            <thead class="bg-[#1e3a5f] text-white text-[11px] uppercase tracking-wider sticky top-0 z-10">
+              <tr>
+                <th class="w-36 py-2.5 px-3 border-r border-slate-700 whitespace-nowrap">DATE OF RECEIVED</th>
+                <th class="w-40 py-2.5 px-3 border-r border-slate-700 whitespace-nowrap">TD NO#</th>
+                <th class="w-32 py-2.5 px-3 border-r border-slate-700 whitespace-nowrap">NOTICE</th>
+                <th class="py-2.5 px-3 border-r border-slate-700">CLASSIFICATION</th>
+                <th class="w-32 py-2.5 px-3 text-center border-r border-slate-700 whitespace-nowrap">SEARCH_MATCH</th>
+                <th class="w-32 py-2.5 px-3 text-center whitespace-nowrap">ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="lienLevyTableBody" class="divide-y divide-slate-200 text-xs bg-white">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+          <span id="lienLevyFooterCount">Showing 0 ledger records</span>
+          <span class="font-mono text-[11px]">DATA NOTICE LIEN/LEVY/LIFTING LEDGER</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: SEARCH & SUMMARY VIEW -->
+    <section id="view-search" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Advanced TD Search &amp; Cross-Category Summary</h2>
+            <p class="text-xs text-slate-500">Filter by TD number, category, F-series prefix, or multi-category overlap.</p>
+          </div>
+          <button id="resetSearchFiltersBtn" type="button" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 border border-slate-200 rounded-lg cursor-pointer">
+            Reset Filters
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">TD Number / Keyword</label>
+            <input type="text" id="advSearchQuery" placeholder="e.g., F-009-24039 or 36799" class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Filter by Category</label>
+            <select id="advSearchCategory" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none bg-white">
+              <option value="ALL">All 11 Categories</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">F-Series Prefix</label>
+            <select id="advSearchPrefix" class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none bg-white">
+              <option value="ALL">All Prefixes (F-001 to F-009)</option>
+              <option value="F-001">F-001</option>
+              <option value="F-002">F-002</option>
+              <option value="F-003">F-003</option>
+              <option value="F-004">F-004</option>
+              <option value="F-005">F-005</option>
+              <option value="F-006">F-006</option>
+              <option value="F-007">F-007</option>
+              <option value="F-008">F-008</option>
+              <option value="F-009">F-009</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Multi-Category Status</label>
+            <select id="advSearchOverlap" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none bg-white">
+              <option value="ALL">All Records</option>
+              <option value="MULTI">Multi-Category Tagged Only (2+)</option>
+              <option value="SINGLE">Single Category Only</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search Results + Cross-Category Overlap Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Left 2 Columns: Matching TD Records -->
+        <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Matching Tax Declaration Records</h3>
+            <span id="searchMatchCount" class="text-xs font-mono font-semibold text-[#1e3a5f] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">0 results</span>
+          </div>
+          <div id="searchResultsList" class="divide-y divide-slate-100 max-h-[520px] overflow-y-auto">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Right Column: Cross-Category Overlap Summary -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+          <div class="px-4 py-3 bg-[#1e3a5f] text-white flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i data-lucide="git-merge" class="w-4 h-4 text-blue-200"></i>
+              <h3 class="text-xs font-bold uppercase tracking-wider">Cross-Category Overlaps</h3>
+            </div>
+            <span id="overlapTotalCount" class="text-[11px] font-mono bg-white/15 px-2 py-0.5 rounded">0 TDs</span>
+          </div>
+          <div class="p-3 bg-blue-50/60 border-b border-slate-200 text-[11px] text-slate-600">
+            TD numbers appearing simultaneously across multiple workflows (e.g. <span class="font-mono font-semibold">RE-SCAN</span> &amp; <span class="font-mono font-semibold">RE-UPLOAD</span>).
+          </div>
+          <div id="overlapSummaryList" class="divide-y divide-slate-100 max-h-[470px] overflow-y-auto">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ALL RECORDS MASTER TABLE -->
+    <section id="view-table" class="hidden space-y-3">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="p-4 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">All Unique TD Records Master Table</h2>
+            <p class="text-xs text-slate-500">Consolidated view of every unique TD number and all assigned categories.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="masterTableFilter" placeholder="Filter TD or location..." class="px-3 py-1.5 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none bg-white" />
+            <select id="masterPageSize" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+              <option value="25" selected>25 / page</option>
+              <option value="50">50 / page</option>
+              <option value="100">100 / page</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto max-h-[62vh]">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-[#1e3a5f] text-white text-[11px] uppercase tracking-wider sticky top-0 z-10">
+              <tr>
+                <th class="py-2.5 px-3 border-r border-slate-700 w-12 text-center">#</th>
+                <th class="py-2.5 px-3 border-r border-slate-700 whitespace-nowrap">TD Number</th>
+                <th class="py-2.5 px-3 border-r border-slate-700">Assigned Categories</th>
+                <th class="py-2.5 px-3 border-r border-slate-700 whitespace-nowrap">Barangay / Location</th>
+                <th class="py-2.5 px-3 border-r border-slate-700 whitespace-nowrap">Date Added</th>
+                <th class="py-2.5 px-3 text-right whitespace-nowrap">Action</th>
+              </tr>
+            </thead>
+            <tbody id="masterTableBody" class="divide-y divide-slate-200 text-xs bg-white">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <span id="masterTableFooterInfo">Showing 0 records</span>
+          <div class="flex items-center gap-2">
+            <button id="prevPageBtn" type="button" class="px-3 py-1 border border-slate-300 rounded-lg bg-white hover:bg-slate-100 disabled:opacity-40 cursor-pointer">Previous</button>
+            <span id="tablePageIndicator" class="font-mono font-semibold px-2">Page 1 of 1</span>
+            <button id="nextPageBtn" type="button" class="px-3 py-1 border border-slate-300 rounded-lg bg-white hover:bg-slate-100 disabled:opacity-40 cursor-pointer">Next</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: CELL INSPECTOR -->
+  <div id="inspectorModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 bg-[#1e3a5f] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="file-check-2" class="w-5 h-5 text-blue-200"></i>
+          <h3 class="text-sm font-bold tracking-wide uppercase">TD Record Inspector</h3>
+        </div>
+        <button id="closeInspectorModalBtn" type="button" class="text-blue-200 hover:text-white p-1 rounded-lg cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+        <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Tax Declaration No.</span>
+            <div id="inspectorTdNumber" class="text-lg font-mono font-extrabold text-[#1e3a5f]">—</div>
+          </div>
+          <div class="text-right">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Source Cell</span>
+            <div id="inspectorCellRef" class="text-xs font-mono font-semibold text-slate-600">—</div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-2">Assigned Categories (Toggle multiple as needed)</label>
+          <div id="inspectorCategoryToggles" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <div>
+          <label for="inspectorLocation" class="block text-xs font-bold text-slate-700 mb-1">Barangay / Location</label>
+          <input type="text" id="inspectorLocation" placeholder="e.g., Poblacion, Tunasan..." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none" />
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+          <span id="inspectorDateAdded">Date Added: —</span>
+          <button id="copyTdBtn" type="button" class="inline-flex items-center gap-1 text-[#1e3a5f] hover:underline font-medium cursor-pointer">
+            <i data-lucide="copy" class="w-3 h-3"></i> Copy TD Number
+          </button>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+        <button id="deleteInspectorRecordBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Remove Record
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="cancelInspectorBtn" type="button" class="px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition cursor-pointer">Cancel</button>
+          <button id="saveInspectorBtn" type="button" class="px-4 py-2 text-xs font-semibold bg-[#1e3a5f] hover:bg-[#152a45] text-white rounded-lg shadow-xs transition cursor-pointer">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD TD NUMBER (Replicating 'ADD TD NUMBER' button) -->
+  <div id="addTdModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 bg-[#1e3a5f] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="plus-square" class="w-5 h-5 text-blue-200"></i>
+          <h3 class="text-sm font-bold tracking-wide uppercase">Add TD Number to Tracking Grid</h3>
+        </div>
+        <button id="closeAddTdModalBtn" type="button" class="text-blue-200 hover:text-white p-1 rounded-lg cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="addTdForm" class="p-5 space-y-4">
+        <div>
+          <label for="newTdInput" class="block text-xs font-bold text-slate-700 mb-1">TD Number <span class="text-red-500">*</span></label>
+          <input type="text" id="newTdInput" required placeholder="e.g., F-009-24039" class="w-full px-3 py-2 text-sm font-mono font-bold border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none" />
+          <p class="text-[11px] text-slate-400 mt-1">Format: F-XXX-XXXXX (e.g., F-005-36799)</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-2">Assign to Category / Categories <span class="text-red-500">*</span></label>
+          <div id="addTdCategoryCheckboxes" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-44 overflow-y-auto p-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <div>
+          <label for="newTdLocation" class="block text-xs font-bold text-slate-700 mb-1">Barangay / Location (Optional)</label>
+          <input type="text" id="newTdLocation" placeholder="e.g., Poblacion, Tunasan..." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none" />
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button id="cancelAddTdBtn" type="button" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 text-xs font-bold bg-[#1e3a5f] hover:bg-[#152a45] text-white rounded-lg shadow-sm cursor-pointer">Add to Grid</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: BULK IMPORT -->
+  <div id="bulkModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 bg-[#1e3a5f] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="file-up" class="w-5 h-5 text-blue-200"></i>
+          <h3 class="text-sm font-bold tracking-wide uppercase">Bulk Import TD Numbers</h3>
+        </div>
+        <button id="closeBulkModalBtn" type="button" class="text-blue-200 hover:text-white p-1 rounded-lg cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="bulkImportForm" class="p-5 space-y-4">
+        <div>
+          <label for="bulkTargetCategory" class="block text-xs font-bold text-slate-700 mb-1">Target Category <span class="text-red-500">*</span></label>
+          <select id="bulkTargetCategory" class="w-full px-3 py-2 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <div>
+          <label for="bulkTdTextarea" class="block text-xs font-bold text-slate-700 mb-1">Paste TD Numbers (separated by commas, spaces, or new lines) <span class="text-red-500">*</span></label>
+          <textarea id="bulkTdTextarea" rows="5" required placeholder="F-001-30427, F-008-17510&#10;F-006-24336" class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button id="cancelBulkModalBtn" type="button" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 text-xs font-bold bg-[#1e3a5f] hover:bg-[#152a45] text-white rounded-lg shadow-sm cursor-pointer">Import TDs</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT CANCELLATION RECORD -->
+  <div id="cancellationModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 bg-[#1e3a5f] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="file-x-2" class="w-5 h-5 text-blue-200"></i>
+          <h3 id="cancellationModalTitle" class="text-sm font-bold tracking-wide uppercase">Add Cancellation Record</h3>
+        </div>
+        <button id="closeCancellationModalBtn" type="button" class="text-blue-200 hover:text-white p-1 rounded-lg cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="cancellationForm" class="p-5 space-y-4">
+        <input type="hidden" id="cancelEditId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+          <div class="min-w-0">
+            <label for="cancelDate" class="block text-xs font-bold text-slate-700 mb-1.5">Date <span class="text-red-500">*</span></label>
+            <input type="date" id="cancelDate" required class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none" />
+          </div>
+          <div class="min-w-0">
+            <label for="cancelTdNumber" class="block text-xs font-bold text-slate-700 mb-1.5">TD Number <span class="text-red-500">*</span></label>
+            <input type="text" id="cancelTdNumber" required placeholder="e.g., F-001-01411" class="w-full px-3 py-2 text-xs font-mono font-semibold border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="min-w-0">
+          <label for="cancelName" class="block text-xs font-bold text-slate-700 mb-1.5">Name <span class="text-red-500">*</span></label>
+          <input type="text" id="cancelName" required placeholder="Enter taxpayer or requestor name" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none" />
+        </div>
+
+        <div class="min-w-0">
+          <label for="cancelDetails" class="block text-xs font-bold text-slate-700 mb-1.5">Cancellation Details <span class="text-red-500">*</span></label>
+          <input type="text" id="cancelDetails" required placeholder="e.g., DEMOLISHED, IMPROVEMENT NO LONGER EXISTING" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+          <div class="min-w-0">
+            <label for="cancelRemarks" class="block text-xs font-bold text-slate-700 mb-1.5">Remarks</label>
+            <input type="text" id="cancelRemarks" value="CANCELLED" class="w-full px-3 py-2 text-xs font-mono uppercase border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none" />
+          </div>
+          <div class="min-w-0">
+            <label for="cancelStatus" class="block text-xs font-bold text-slate-700 mb-1.5">Status</label>
+            <select id="cancelStatus" class="w-full px-3 py-2 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none">
+              <option value="Cancelled" selected>Cancelled</option>
+              <option value="Pending">Pending</option>
+              <option value="Processed">Processed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
+          <button id="backToCancellationBtn" type="button" class="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-[#1e3a5f] hover:bg-blue-50 border border-blue-200 rounded-lg cursor-pointer">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Back to Cancellation</span>
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="cancelCancellationModalBtn" type="button" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">Cancel</button>
+            <button type="submit" class="px-5 py-2 text-xs font-bold bg-[#1e3a5f] hover:bg-[#152a45] text-white rounded-lg shadow-sm cursor-pointer">Save Record</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT LIEN / LEVY / LIFTING RECORD -->
+  <div id="lienLevyModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 bg-[#1e3a5f] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield-alert" class="w-5 h-5 text-blue-200"></i>
+          <h3 id="lienLevyModalTitle" class="text-sm font-bold tracking-wide uppercase">Add Lien / Levy / Lifting Record</h3>
+        </div>
+        <button id="closeLienLevyModalBtn" type="button" class="text-blue-200 hover:text-white p-1 rounded-lg cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="lienLevyForm" class="p-5 space-y-4">
+        <input type="hidden" id="lienEditId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+          <div class="min-w-0">
+            <label for="lienDateReceived" class="block text-xs font-bold text-slate-700 mb-1.5">Date of Received <span class="text-red-500">*</span></label>
+            <input type="date" id="lienDateReceived" required class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none" />
+          </div>
+          <div class="min-w-0">
+            <label for="lienTdNumber" class="block text-xs font-bold text-slate-700 mb-1.5">TD No# <span class="text-red-500">*</span></label>
+            <input type="text" id="lienTdNumber" required placeholder="e.g., F-005-27925" class="w-full px-3 py-2 text-xs font-mono font-semibold border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+          <div class="min-w-0">
+            <label for="lienNoticeType" class="block text-xs font-bold text-slate-700 mb-1.5">Notice <span class="text-red-500">*</span></label>
+            <select id="lienNoticeType" class="w-full px-3 py-2 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none">
+              <option value="LIEN">LIEN</option>
+              <option value="LEVY">LEVY</option>
+              <option value="LIFTING">LIFTING</option>
+            </select>
+          </div>
+          <div class="min-w-0">
+            <label for="lienClassification" class="block text-xs font-bold text-slate-700 mb-1.5">Classification <span class="text-red-500">*</span></label>
+            <input type="text" id="lienClassification" required placeholder="e.g., LAND/RESIDENTIAL, CONDO UNIT" class="w-full px-3 py-2 text-xs uppercase border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a5f] focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button id="cancelLienLevyModalBtn" type="button" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 text-xs font-bold bg-[#1e3a5f] hover:bg-[#152a45] text-white rounded-lg shadow-sm cursor-pointer">Save Ledger Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION BANNER -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- =====================================================================
+       SEPARATED JAVASCRIPT LOGIC SECTION
+       ===================================================================== -->
+  <script id="separated-js-logic">
+    // =========================================================================
+    // 1. CONSTANTS & EXACT SPREADSHEET CONFIGURATION
+    // =========================================================================
+    const STORAGE_KEY = 'f_series_td_records_empty_v1';
+
+    const CATEGORIES = [
+      { id: 'TRANSFER',          label: 'TRANSFER',          colLetter: 'A' },
+      { id: 'NEW',               label: 'NEW',               colLetter: 'B' },
+      { id: 'CERTIFIED',         label: 'CERTIFIED',         colLetter: 'C' },
+      { id: 'REVISION',          label: 'REVISION',          colLetter: 'D' },
+      { id: 'DEMOLISHED',        label: 'DEMOLISHED',        colLetter: 'E' },
+      { id: 'RE-ASSESSMENT',     label: 'RE-ASSESSMENT',     colLetter: 'F' },
+      { id: 'RE-SCAN',           label: 'RE-SCAN',           colLetter: 'G' },
+      { id: 'RE-UPLOAD',         label: 'RE-UPLOAD',         colLetter: 'H' },
+      { id: 'SEGREGATION',       label: 'SEGREGATION',       colLetter: 'I' },
+      { id: 'RE-CLASSIFICATION', label: 'RE-CLASSIFICATION', colLetter: 'J' },
+      { id: 'CONSOLIDATION',     label: 'CONSOLIDATION',     colLetter: 'K' }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    let state = {
+      // Ordered array of TD numbers per category: { TRANSFER: [], ... }
+      columns: {},
+      // Metadata dictionary keyed by TD Number: { 'F-009-24039': { location, dateAdded } }
+      metadata: {},
+      // Notice of Cancellation records array
+      cancellations: [],
+      // Data Notice Lien / Levy / Lifting Ledger records array
+      lienLevyRecords: [],
+      activeTab: 'dashboard',
+      selectedCell: null,
+      quickSearch: '',
+      tablePage: 1,
+      tablePageSize: 25
+    };
+
+    // =========================================================================
+    // 3. DATA INITIALIZATION & PERSISTENCE
+    // =========================================================================
+    function buildEmptyDataset() {
+      const columns = {};
+      CATEGORIES.forEach(cat => {
+        columns[cat.id] = [];
+      });
+      return { columns, metadata: {}, cancellations: [], lienLevyRecords: [] };
+    }
+
+    function loadState() {
+      try {
+        localStorage.removeItem('f_series_td_records_v1');
+      } catch (e) {}
+
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed === 'object') {
+            const empty = buildEmptyDataset();
+            state.columns = { ...empty.columns, ...(parsed.columns || {}) };
+            CATEGORIES.forEach(cat => {
+              if (!Array.isArray(state.columns[cat.id])) {
+                state.columns[cat.id] = [];
+              }
+            });
+            state.metadata = (parsed.metadata && typeof parsed.metadata === 'object') ? parsed.metadata : {};
+            state.cancellations = Array.isArray(parsed.cancellations) ? parsed.cancellations : [];
+            state.lienLevyRecords = Array.isArray(parsed.lienLevyRecords) ? parsed.lienLevyRecords : [];
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load saved state, initializing empty state:', err);
+      }
+
+      const empty = buildEmptyDataset();
+      state.columns = empty.columns;
+      state.metadata = empty.metadata;
+      state.cancellations = empty.cancellations;
+      state.lienLevyRecords = empty.lienLevyRecords;
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          columns: state.columns,
+          metadata: state.metadata,
+          cancellations: state.cancellations,
+          lienLevyRecords: state.lienLevyRecords
+        }));
+      } catch (err) {
+        console.error('Failed to save to localStorage:', err);
+      }
+    }
+
+    function confirmClearAllData() {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const existing = document.getElementById('clear-all-confirm');
+      if (existing) existing.remove();
+
+      const el = document.createElement('div');
+      el.id = 'clear-all-confirm';
+      el.className = 'pointer-events-auto p-3.5 rounded-xl bg-slate-900 text-white border border-slate-700 shadow-xl text-xs space-y-2 max-w-xs';
+      el.innerHTML = `
+        <div class="font-bold text-amber-300">Clear All Records?</div>
+        <p class="text-slate-300 text-[11px]">This will remove all records and reset every category counter back to 0.</p>
+        <div class="flex justify-end gap-2">
+          <button id="cancelClearAllToastBtn" type="button" class="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 rounded text-slate-200 cursor-pointer">Cancel</button>
+          <button id="confirmClearAllToastBtn" type="button" class="px-2.5 py-1 bg-red-600 hover:bg-red-700 rounded font-semibold text-white cursor-pointer">Yes, Clear All</button>
+        </div>
+      `;
+      container.appendChild(el);
+      document.getElementById('cancelClearAllToastBtn')?.addEventListener('click', () => el.remove());
+      document.getElementById('confirmClearAllToastBtn')?.addEventListener('click', executeClearAll);
+    }
+
+    function executeClearAll() {
+      const el = document.getElementById('clear-all-confirm');
+      if (el) el.remove();
+      const empty = buildEmptyDataset();
+      state.columns = empty.columns;
+      state.metadata = empty.metadata;
+      state.cancellations = empty.cancellations;
+      state.lienLevyRecords = empty.lienLevyRecords;
+      state.selectedCell = null;
+      document.getElementById('formulaCellRef').textContent = 'A6';
+      const formulaVal = document.getElementById('formulaCellValue');
+      formulaVal.textContent = '—';
+      formulaVal.classList.add('text-slate-400');
+      formulaVal.classList.remove('text-slate-800', 'text-slate-900', 'font-semibold');
+      saveState();
+      refreshAllViews();
+      showToast('All records cleared. Category counters reset to 0.', 'info');
+    }
+
+    // =========================================================================
+    // 4. HELPER QUERIES
+    // =========================================================================
+    function getCategoriesForTD(td) {
+      return CATEGORIES.filter(cat => (state.columns[cat.id] || []).includes(td)).map(cat => cat.id);
+    }
+
+    function getAllUniqueTDs() {
+      const uniqueSet = new Set();
+      CATEGORIES.forEach(cat => {
+        (state.columns[cat.id] || []).forEach(td => uniqueSet.add(td));
+      });
+      return Array.from(uniqueSet);
+    }
+
+    // =========================================================================
+    // 5. KPI & DISTRIBUTION BAR RENDERING
+    // =========================================================================
+    function renderKPIs() {
+      let totalEntries = 0;
+      let topCategory = CATEGORIES[0];
+      let topCount = -1;
+
+      CATEGORIES.forEach(cat => {
+        const count = (state.columns[cat.id] || []).length;
+        totalEntries += count;
+        if (count > topCount) {
+          topCount = count;
+          topCategory = cat;
+        }
+      });
+
+      const uniqueTDs = getAllUniqueTDs();
+      let multiCount = 0;
+      uniqueTDs.forEach(td => {
+        if (getCategoriesForTD(td).length > 1) multiCount++;
+      });
+
+      const cancelCount = (state.cancellations || []).length;
+      const lienLevyList = state.lienLevyRecords || [];
+      const lienLevyCount = lienLevyList.length;
+      const levyOnlyCount = lienLevyList.filter(r => (r.notice || '').toUpperCase() === 'LEVY').length;
+
+      document.getElementById('kpiTotalEntries').textContent = totalEntries.toLocaleString();
+      document.getElementById('kpiUniqueTDs').textContent = uniqueTDs.length.toLocaleString();
+      document.getElementById('kpiOverlapBadge').textContent = `${multiCount.toLocaleString()} Multi-tagged`;
+      document.getElementById('kpiCancellationCount').textContent = cancelCount.toLocaleString();
+      document.getElementById('kpiLienLevyCount').textContent = lienLevyCount.toLocaleString();
+      document.getElementById('navLienLevyCount').textContent = lienLevyCount.toLocaleString();
+      document.getElementById('dashCancellationBadge').textContent = `${cancelCount.toLocaleString()} Records`;
+      document.getElementById('dashLienLevyBadge').textContent = `${lienLevyCount.toLocaleString()} Records`;
+      document.getElementById('dashLevyOnlyBadge').textContent = `${levyOnlyCount.toLocaleString()} Levy`;
+      document.getElementById('kpiTopCategory').textContent = topCount > 0 ? topCategory.label : 'NONE';
+      document.getElementById('kpiTopCategoryCount').textContent = `(${Math.max(0, topCount).toLocaleString()})`;
+
+      // Render mini distribution bar in KPI 4
+      const distBar = document.getElementById('distributionBar');
+      if (distBar) {
+        if (totalEntries === 0) {
+          distBar.innerHTML = `<div class="w-full h-full bg-slate-200"></div>`;
+        } else {
+          const transferCount = (state.columns['TRANSFER'] || []).length;
+          const certifiedCount = (state.columns['CERTIFIED'] || []).length;
+          const newCount = (state.columns['NEW'] || []).length;
+          const otherCount = Math.max(0, totalEntries - (transferCount + certifiedCount + newCount));
+          const segments = [
+            { count: transferCount, color: 'bg-[#1e3a5f]' },
+            { count: certifiedCount, color: 'bg-blue-500' },
+            { count: newCount, color: 'bg-emerald-500' },
+            { count: otherCount, color: 'bg-amber-500' }
+          ];
+          distBar.innerHTML = segments
+            .filter(s => s.count > 0)
+            .map(s => `<div style="width: ${(s.count / totalEntries) * 100}%" class="h-full ${s.color}"></div>`)
+            .join('');
+        }
+      }
+
+      // Render Dashboard Category Cards (event-delegated click opens Category Tracking Grid)
+      const dashCards = document.getElementById('dashboardCategoryCards');
+      if (dashCards) {
+        dashCards.innerHTML = CATEGORIES.map(cat => {
+          const count = (state.columns[cat.id] || []).length;
+          return `
+            <button type="button" data-dash-cat="${cat.id}" class="dash-cat-card p-3 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-blue-50/60 hover:border-[#1e3a5f] text-left transition cursor-pointer">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate">${cat.label}</div>
+              <div class="text-xl font-extrabold font-mono text-[#dc2626] mt-0.5">${count.toLocaleString()}</div>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // 6. CATEGORY TRACKING GRID RENDERING
+    // =========================================================================
+    function renderGrid() {
+      const counterRow = document.getElementById('gridCounterRow');
+      const tbody = document.getElementById('trackingGridBody');
+      if (!counterRow || !tbody) return;
+
+      const q = (state.quickSearch || '').trim().toUpperCase();
+
+      counterRow.innerHTML = `
+        <td class="py-2 px-2 text-center bg-[#bfdbfe] text-[#1e3a5f] font-sans font-bold text-[11px] border-r border-slate-300 sticky left-0 z-10">5</td>
+        ${CATEGORIES.map(cat => {
+          const count = (state.columns[cat.id] || []).length;
+          return `<td class="py-2 px-2.5 border-r border-slate-300 whitespace-nowrap">${count.toLocaleString()}</td>`;
+        }).join('')}
+      `;
+
+      const maxRows = Math.max(0, ...CATEGORIES.map(cat => (state.columns[cat.id] || []).length));
+
+      if (maxRows === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="12" class="py-12 px-4 text-center font-sans text-xs text-slate-400">
+              No TD numbers in the Category Tracking Grid yet. Click <span class="font-semibold text-[#1e3a5f]">Add TD Number</span> or <span class="font-semibold text-[#1e3a5f]">Import / Bulk Add</span> to begin.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const rowsHtml = [];
+      for (let r = 0; r < maxRows; r++) {
+        const excelRowNum = r + 6;
+        const cellsHtml = CATEGORIES.map(cat => {
+          const td = (state.columns[cat.id] || [])[r] || '';
+          if (!td) {
+            return `<td class="py-1.5 px-2.5 border-r border-slate-200 text-slate-300 whitespace-nowrap"></td>`;
+          }
+          const isMatch = q && td.toUpperCase().includes(q);
+          const isSelected = state.selectedCell && state.selectedCell.catId === cat.id && state.selectedCell.rowIndex === r;
+          const catCount = getCategoriesForTD(td).length;
+          const badgeHtml = catCount > 1
+            ? `<span class="ml-1.5 inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-sans font-bold bg-amber-100 text-amber-800 border border-amber-300" title="Tagged in ${catCount} categories">${catCount}</span>`
+            : '';
+          const highlightClass = isMatch
+            ? 'bg-amber-100 text-amber-950 font-bold ring-1 ring-inset ring-amber-400'
+            : (q ? 'opacity-40' : 'hover:bg-blue-50/70 text-slate-800');
+          const activeClass = isSelected ? 'grid-cell-active' : '';
+
+          return `
+            <td
+              data-cat-id="${cat.id}"
+              data-row-index="${r}"
+              data-cell-ref="${cat.colLetter}${excelRowNum}"
+              data-td-number="${encodeURIComponent(td)}"
+              class="grid-td-cell py-1.5 px-2.5 border-r border-slate-200 whitespace-nowrap cursor-pointer transition ${highlightClass} ${activeClass}"
+            >
+              <span>${td}</span>${badgeHtml}
+            </td>
+          `;
+        }).join('');
+
+        rowsHtml.push(`
+          <tr class="bg-white">
+            <td class="py-1.5 px-2 text-center bg-slate-50 text-slate-500 font-sans text-[11px] font-medium border-r border-slate-200 sticky left-0 z-10">${excelRowNum}</td>
+            ${cellsHtml}
+          </tr>
+        `);
+      }
+
+      tbody.innerHTML = rowsHtml.join('');
+    }
+
+    function selectAndInspectCell(catId, rowIndex, cellRef, tdNumber) {
+      state.selectedCell = { catId, rowIndex, cellRef, tdNumber };
+      document.getElementById('formulaCellRef').textContent = cellRef;
+      const formulaVal = document.getElementById('formulaCellValue');
+      formulaVal.textContent = tdNumber;
+      formulaVal.classList.remove('text-slate-400');
+      formulaVal.classList.add('text-slate-900', 'font-semibold');
+      renderGrid();
+      openInspectorModal(tdNumber, cellRef);
+    }
+
+    // =========================================================================
+    // 7. INSPECTOR MODAL LOGIC
+    // =========================================================================
+    let activeInspectorTD = null;
+
+    function openInspectorModal(tdNumber, cellRef = '') {
+      activeInspectorTD = tdNumber;
+      const meta = state.metadata[tdNumber] || { location: '', dateAdded: new Date().toISOString().slice(0, 10) };
+      const assigned = getCategoriesForTD(tdNumber);
+
+      document.getElementById('inspectorTdNumber').textContent = tdNumber;
+      document.getElementById('inspectorCellRef').textContent = cellRef || assigned.join(', ') || 'Unassigned';
+      document.getElementById('inspectorLocation').value = meta.location || '';
+      document.getElementById('inspectorDateAdded').textContent = `Date Added: ${meta.dateAdded || '—'}`;
+
+      const togglesContainer = document.getElementById('inspectorCategoryToggles');
+      togglesContainer.innerHTML = CATEGORIES.map(cat => {
+        const checked = assigned.includes(cat.id) ? 'checked' : '';
+        return `
+          <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" value="${cat.id}" ${checked} class="inspector-cat-checkbox rounded border-slate-300 text-[#1e3a5f] focus:ring-[#1e3a5f]" />
+            <span class="truncate">${cat.label}</span>
+          </label>
+        `;
+      }).join('');
+
+      document.getElementById('inspectorModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeInspectorModal() {
+      document.getElementById('inspectorModal').classList.add('hidden');
+      activeInspectorTD = null;
+    }
+
+    function saveInspectorChanges() {
+      if (!activeInspectorTD) return;
+      const checkedCats = Array.from(document.querySelectorAll('.inspector-cat-checkbox:checked')).map(el => el.value);
+      const locationVal = document.getElementById('inspectorLocation').value.trim();
+
+      if (checkedCats.length === 0) {
+        deleteCurrentRecord();
+        return;
+      }
+
+      CATEGORIES.forEach(cat => {
+        const arr = state.columns[cat.id] || [];
+        const hasTd = arr.includes(activeInspectorTD);
+        if (checkedCats.includes(cat.id) && !hasTd) {
+          arr.push(activeInspectorTD);
+        } else if (!checkedCats.includes(cat.id) && hasTd) {
+          state.columns[cat.id] = arr.filter(item => item !== activeInspectorTD);
+        }
+      });
+
+      state.metadata[activeInspectorTD] = {
+        ...(state.metadata[activeInspectorTD] || { dateAdded: new Date().toISOString().slice(0, 10) }),
+        location: locationVal
+      };
+
+      saveState();
+      closeInspectorModal();
+      refreshAllViews();
+      showToast(`Updated ${activeInspectorTD}.`, 'success');
+    }
+
+    function deleteCurrentRecord() {
+      if (!activeInspectorTD) return;
+      const tdToRemove = activeInspectorTD;
+      CATEGORIES.forEach(cat => {
+        state.columns[cat.id] = (state.columns[cat.id] || []).filter(item => item !== tdToRemove);
+      });
+      delete state.metadata[tdToRemove];
+      if (state.selectedCell && state.selectedCell.tdNumber === tdToRemove) {
+        state.selectedCell = null;
+      }
+      saveState();
+      closeInspectorModal();
+      refreshAllViews();
+      showToast(`Removed ${tdToRemove} from tracking grid.`, 'info');
+    }
+
+    function copyTDToClipboard() {
+      if (!activeInspectorTD) return;
+      const tempInput = document.createElement('input');
+      tempInput.value = activeInspectorTD;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast(`Copied ${activeInspectorTD} to clipboard.`, 'success');
+    }
+
+    // =========================================================================
+    // 8. ADD TD & BULK IMPORT MODALS
+    // =========================================================================
+    function openAddModal(preselectedCategory = null) {
+      document.getElementById('addTdForm').reset();
+      const boxContainer = document.getElementById('addTdCategoryCheckboxes');
+      boxContainer.innerHTML = CATEGORIES.map(cat => {
+        const checked = preselectedCategory === cat.id ? 'checked' : '';
+        return `
+          <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" value="${cat.id}" ${checked} class="add-td-cat-checkbox rounded border-slate-300 text-[#1e3a5f] focus:ring-[#1e3a5f]" />
+            <span class="truncate">${cat.label}</span>
+          </label>
+        `;
+      }).join('');
+
+      document.getElementById('addTdModal').classList.remove('hidden');
+      lucide.createIcons();
+      setTimeout(() => document.getElementById('newTdInput')?.focus(), 50);
+    }
+
+    function closeAddModal() {
+      document.getElementById('addTdModal').classList.add('hidden');
+    }
+
+    function handleAddTdSubmit(e) {
+      e.preventDefault();
+      const tdNumber = document.getElementById('newTdInput').value.trim().toUpperCase();
+      const location = document.getElementById('newTdLocation').value.trim();
+      const selectedCats = Array.from(document.querySelectorAll('.add-td-cat-checkbox:checked')).map(el => el.value);
+
+      if (!tdNumber) {
+        showToast('Please enter a TD number.', 'error');
+        return;
+      }
+      if (selectedCats.length === 0) {
+        showToast('Please select at least one category.', 'error');
+        return;
+      }
+
+      let addedCount = 0;
+      selectedCats.forEach(catId => {
+        if (!Array.isArray(state.columns[catId])) state.columns[catId] = [];
+        if (!state.columns[catId].includes(tdNumber)) {
+          state.columns[catId].push(tdNumber);
+          addedCount++;
+        }
+      });
+
+      state.metadata[tdNumber] = {
+        location: location || (state.metadata[tdNumber]?.location || ''),
+        dateAdded: state.metadata[tdNumber]?.dateAdded || new Date().toISOString().slice(0, 10)
+      };
+
+      saveState();
+      closeAddModal();
+      refreshAllViews();
+      showToast(
+        addedCount > 0
+          ? `Added ${tdNumber} to ${selectedCats.join(', ')}.`
+          : `${tdNumber} is already listed in selected category(ies).`,
+        'success'
+      );
+    }
+
+    function openBulkModal() {
+      const select = document.getElementById('bulkTargetCategory');
+      select.innerHTML = CATEGORIES.map(cat => `<option value="${cat.id}">${cat.label}</option>`).join('');
+      document.getElementById('bulkTdTextarea').value = '';
+      document.getElementById('bulkModal').classList.remove('hidden');
+      lucide.createIcons();
+      setTimeout(() => document.getElementById('bulkTdTextarea')?.focus(), 50);
+    }
+
+    function closeBulkModal() {
+      document.getElementById('bulkModal').classList.add('hidden');
+    }
+
+    function handleBulkImportSubmit(e) {
+      e.preventDefault();
+      const catId = document.getElementById('bulkTargetCategory').value;
+      const rawText = document.getElementById('bulkTdTextarea').value || '';
+      const tokens = rawText
+        .split(/[\s,;|\t]+/)
+        .map(t => t.trim().toUpperCase())
+        .filter(Boolean);
+
+      if (tokens.length === 0) {
+        showToast('No TD numbers found to import.', 'error');
+        return;
+      }
+
+      if (!Array.isArray(state.columns[catId])) state.columns[catId] = [];
+      let imported = 0;
+      const today = new Date().toISOString().slice(0, 10);
+
+      tokens.forEach(td => {
+        if (!state.columns[catId].includes(td)) {
+          state.columns[catId].push(td);
+          imported++;
+        }
+        if (!state.metadata[td]) {
+          state.metadata[td] = { location: '', dateAdded: today };
+        }
+      });
+
+      saveState();
+      closeBulkModal();
+      refreshAllViews();
+      showToast(`Imported ${imported} TD record(s) into ${catId}.`, 'success');
+    }
+
+    // =========================================================================
+    // 9. SEARCH & OVERLAP VIEW
+    // =========================================================================
+    function resetSearchFilters() {
+      document.getElementById('advSearchQuery').value = '';
+      document.getElementById('advSearchCategory').value = 'ALL';
+      document.getElementById('advSearchPrefix').value = 'ALL';
+      document.getElementById('advSearchOverlap').value = 'ALL';
+      renderSearchView();
+    }
+
+    function renderSearchView() {
+      const q = (document.getElementById('advSearchQuery')?.value || '').trim().toUpperCase();
+      const catFilter = document.getElementById('advSearchCategory')?.value || 'ALL';
+      const prefixFilter = document.getElementById('advSearchPrefix')?.value || 'ALL';
+      const overlapFilter = document.getElementById('advSearchOverlap')?.value || 'ALL';
+
+      const uniqueTDs = getAllUniqueTDs();
+      const matches = uniqueTDs
+        .map(td => ({ td, categories: getCategoriesForTD(td), meta: state.metadata[td] || {} }))
+        .filter(item => {
+          if (q && !item.td.includes(q) && !(item.meta.location || '').toUpperCase().includes(q)) return false;
+          if (catFilter !== 'ALL' && !item.categories.includes(catFilter)) return false;
+          if (prefixFilter !== 'ALL' && !item.td.startsWith(prefixFilter)) return false;
+          if (overlapFilter === 'MULTI' && item.categories.length < 2) return false;
+          if (overlapFilter === 'SINGLE' && item.categories.length !== 1) return false;
+          return true;
+        });
+
+      const resultsEl = document.getElementById('searchResultsList');
+      const countEl = document.getElementById('searchMatchCount');
+      if (countEl) countEl.textContent = `${matches.length} result${matches.length === 1 ? '' : 's'}`;
+
+      if (resultsEl) {
+        if (matches.length === 0) {
+          resultsEl.innerHTML = `<div class="p-10 text-center text-xs text-slate-400">No matching TD records found.</div>`;
+        } else {
+          resultsEl.innerHTML = matches.map(item => `
+            <div data-inspect-td="${encodeURIComponent(item.td)}" class="inspect-td-trigger p-3.5 hover:bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 cursor-pointer transition">
+              <div>
+                <div class="font-mono text-sm font-bold text-[#1e3a5f]">${item.td}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">
+                  ${item.meta.location ? `Location: <span class="font-medium text-slate-700">${item.meta.location}</span> • ` : ''}Added: ${item.meta.dateAdded || '—'}
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-1">
+                ${item.categories.map(c => `<span class="px-2 py-0.5 text-[10px] font-bold rounded bg-blue-50 text-[#1e3a5f] border border-blue-200">${c}</span>`).join('')}
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      const overlaps = uniqueTDs
+        .map(td => ({ td, categories: getCategoriesForTD(td) }))
+        .filter(item => item.categories.length > 1);
+
+      const overlapCountEl = document.getElementById('overlapTotalCount');
+      const overlapListEl = document.getElementById('overlapSummaryList');
+      if (overlapCountEl) overlapCountEl.textContent = `${overlaps.length} TDs`;
+
+      if (overlapListEl) {
+        if (overlaps.length === 0) {
+          overlapListEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No multi-category overlapping TDs detected yet.</div>`;
+        } else {
+          overlapListEl.innerHTML = overlaps.map(item => `
+            <div data-inspect-td="${encodeURIComponent(item.td)}" class="inspect-td-trigger p-3 hover:bg-slate-50 cursor-pointer transition">
+              <div class="font-mono text-xs font-bold text-slate-900">${item.td}</div>
+              <div class="flex flex-wrap gap-1 mt-1">
+                ${item.categories.map(c => `<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-amber-50 text-amber-800 border border-amber-200">${c}</span>`).join('')}
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+    }
+
+    // =========================================================================
+    // 10. ALL RECORDS MASTER TABLE
+    // =========================================================================
+    function renderMasterTable() {
+      const filterText = (document.getElementById('masterTableFilter')?.value || '').trim().toUpperCase();
+      const uniqueTDs = getAllUniqueTDs();
+
+      const filtered = uniqueTDs
+        .map(td => ({
+          td,
+          categories: getCategoriesForTD(td),
+          meta: state.metadata[td] || { location: '', dateAdded: '—' }
+        }))
+        .filter(rec => {
+          if (!filterText) return true;
+          return (
+            rec.td.includes(filterText) ||
+            (rec.meta.location || '').toUpperCase().includes(filterText) ||
+            rec.categories.some(c => c.includes(filterText))
+          );
+        });
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / state.tablePageSize));
+      if (state.tablePage > totalPages) state.tablePage = totalPages;
+      const startIdx = (state.tablePage - 1) * state.tablePageSize;
+      const pageItems = filtered.slice(startIdx, startIdx + state.tablePageSize);
+
+      const tbody = document.getElementById('masterTableBody');
+      if (tbody) {
+        if (pageItems.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="py-12 px-4 text-center text-xs text-slate-400">No records to display.</td>
+            </tr>
+          `;
+        } else {
+          tbody.innerHTML = pageItems.map((rec, idx) => `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3 border-r border-slate-200 text-center font-mono text-slate-400">${startIdx + idx + 1}</td>
+              <td class="py-2 px-3 border-r border-slate-200 font-mono font-bold text-[#1e3a5f] whitespace-nowrap">${rec.td}</td>
+              <td class="py-2 px-3 border-r border-slate-200">
+                <div class="flex flex-wrap gap-1">
+                  ${rec.categories.map(c => `<span class="px-2 py-0.5 text-[10px] font-bold rounded bg-blue-50 text-[#1e3a5f] border border-blue-200">${c}</span>`).join('')}
+                </div>
+              </td>
+              <td class="py-2 px-3 border-r border-slate-200 text-slate-700">${rec.meta.location || '—'}</td>
+              <td class="py-2 px-3 border-r border-slate-200 font-mono text-slate-600 whitespace-nowrap">${rec.meta.dateAdded || '—'}</td>
+              <td class="py-2 px-3 text-right whitespace-nowrap">
+                <button type="button" data-inspect-td="${encodeURIComponent(rec.td)}" class="inspect-td-trigger px-2.5 py-1 text-[11px] font-semibold text-[#1e3a5f] hover:bg-blue-50 rounded border border-blue-200 cursor-pointer">Inspect</button>
+              </td>
+            </tr>
+          `).join('');
+        }
+      }
+
+      document.getElementById('masterTableFooterInfo').textContent =
+        filtered.length === 0
+          ? 'Showing 0 records'
+          : `Showing ${startIdx + 1}–${Math.min(startIdx + state.tablePageSize, filtered.length)} of ${filtered.length} unique TD records`;
+      document.getElementById('tablePageIndicator').textContent = `Page ${state.tablePage} of ${totalPages}`;
+      document.getElementById('prevPageBtn').disabled = state.tablePage <= 1;
+      document.getElementById('nextPageBtn').disabled = state.tablePage >= totalPages;
+    }
+
+    function changeTablePage(delta) {
+      state.tablePage += delta;
+      renderMasterTable();
+    }
+
+    // =========================================================================
+    // 10B. CANCELLATION RECORDS VIEW & MODAL
+    // =========================================================================
+    function openCancellationModal(recordId = null) {
+      const modal = document.getElementById('cancellationModal');
+      const form = document.getElementById('cancellationForm');
+      if (!modal || !form) return;
+
+      form.reset();
+      document.getElementById('cancelEditId').value = '';
+      document.getElementById('cancelDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('cancelTdNumber').value = '';
+      document.getElementById('cancelName').value = '';
+      document.getElementById('cancelDetails').value = '';
+      document.getElementById('cancelRemarks').value = 'CANCELLED';
+      document.getElementById('cancelStatus').value = 'Cancelled';
+      document.getElementById('cancellationModalTitle').textContent = 'Add Cancellation Record';
+
+      if (recordId) {
+        const rec = (state.cancellations || []).find(r => r.id === recordId);
+        if (rec) {
+          document.getElementById('cancellationModalTitle').textContent = 'Edit Cancellation Record';
+          document.getElementById('cancelEditId').value = rec.id;
+          document.getElementById('cancelDate').value = rec.date || '';
+          document.getElementById('cancelTdNumber').value = rec.tdNumber || '';
+          document.getElementById('cancelName').value = rec.name || '';
+          document.getElementById('cancelDetails').value = rec.details || '';
+          document.getElementById('cancelRemarks').value = rec.remarks || 'CANCELLED';
+          document.getElementById('cancelStatus').value = rec.status || 'Cancelled';
+        }
+      }
+
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+      setTimeout(() => document.getElementById('cancelTdNumber')?.focus(), 50);
+    }
+
+    function closeCancellationModal() {
+      const modal = document.getElementById('cancellationModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function backToCancellation() {
+      closeCancellationModal();
+      switchTab('cancellation');
+    }
+
+    function handleCancellationSubmit(e) {
+      e.preventDefault();
+      const editId = document.getElementById('cancelEditId').value.trim();
+      const record = {
+        id: editId || `cancel_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        date: document.getElementById('cancelDate').value.trim(),
+        tdNumber: document.getElementById('cancelTdNumber').value.trim().toUpperCase(),
+        name: document.getElementById('cancelName').value.trim(),
+        details: document.getElementById('cancelDetails').value.trim(),
+        remarks: (document.getElementById('cancelRemarks').value.trim() || 'CANCELLED').toUpperCase(),
+        status: document.getElementById('cancelStatus').value.trim() || 'Cancelled'
+      };
+
+      if (!record.date || !record.tdNumber || !record.name || !record.details) {
+        showToast('Please fill out Date, TD Number, Name, and Cancellation Details.', 'error');
+        return;
+      }
+
+      if (!Array.isArray(state.cancellations)) state.cancellations = [];
+
+      if (editId) {
+        state.cancellations = state.cancellations.map(r => r.id === editId ? record : r);
+        showToast('Updated cancellation record.', 'success');
+      } else {
+        state.cancellations.unshift(record);
+        showToast('Added cancellation record.', 'success');
+      }
+
+      saveState();
+      closeCancellationModal();
+      refreshAllViews();
+    }
+
+    function deleteCancellationRecord(recordId) {
+      state.cancellations = (state.cancellations || []).filter(r => r.id !== recordId);
+      saveState();
+      refreshAllViews();
+      showToast('Deleted cancellation record.', 'info');
+    }
+
+    function renderCancellationTable() {
+      const keyword = (document.getElementById('cancelKeywordInput')?.value || '').trim().toUpperCase();
+      const statusFilter = document.getElementById('cancelStatusFilter')?.value || 'ALL';
+
+      const filtered = (state.cancellations || []).filter(rec => {
+        if (statusFilter !== 'ALL' && (rec.status || '') !== statusFilter) return false;
+        if (!keyword) return true;
+        const hay = `${rec.date || ''} ${rec.tdNumber || ''} ${rec.name || ''} ${rec.details || ''} ${rec.remarks || ''} ${rec.status || ''}`.toUpperCase();
+        return hay.includes(keyword);
+      });
+
+      const tbody = document.getElementById('cancellationTableBody');
+      if (!tbody) return;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-12 px-4 text-center text-xs text-slate-400">
+              No cancellation records found. Click <span class="font-semibold text-[#1e3a5f]">Add Cancellation Record</span> to add an entry.
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = filtered.map(rec => `
+          <tr class="hover:bg-slate-50 align-middle">
+            <td class="py-2 px-3 border-r border-slate-200 font-mono text-slate-700 whitespace-nowrap">${rec.date}</td>
+            <td class="py-2 px-3 border-r border-slate-200 font-mono font-bold text-[#1e3a5f] whitespace-nowrap">${rec.tdNumber || '—'}</td>
+            <td class="py-2 px-3 border-r border-slate-200 font-medium text-slate-800">${rec.name || '—'}</td>
+            <td class="py-2 px-3 border-r border-slate-200 text-slate-700">${rec.details || '—'}</td>
+            <td class="py-2 px-3 border-r border-slate-200 font-mono text-xs text-slate-700 whitespace-nowrap">${rec.remarks}</td>
+            <td class="py-2 px-3 border-r border-slate-200 whitespace-nowrap">
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-red-50 text-[#dc2626] border border-red-200">${rec.status}</span>
+            </td>
+            <td class="py-2 px-3 text-center whitespace-nowrap">
+              <div class="inline-flex items-center justify-center gap-1.5">
+                <button type="button" data-cancel-edit-id="${rec.id}" class="cancel-edit-btn px-2 py-1 text-[11px] font-semibold text-[#1e3a5f] hover:bg-blue-50 rounded border border-blue-200 cursor-pointer">Edit</button>
+                <button type="button" data-cancel-delete-id="${rec.id}" class="cancel-delete-btn px-2 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-50 rounded border border-red-200 cursor-pointer">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      const footer = document.getElementById('cancellationFooterCount');
+      if (footer) {
+        footer.textContent = `Showing ${filtered.length} of ${(state.cancellations || []).length} cancellation records`;
+      }
+    }
+
+    function exportCancellationCSV() {
+      const headers = ['DATE', 'TD NUMBER', 'NAME', 'CANCELLATION DETAILS', 'REMARKS', 'STATUS'];
+      const rows = [headers.join(',')];
+      (state.cancellations || []).forEach(rec => {
+        const vals = [
+          rec.date || '',
+          rec.tdNumber || '',
+          rec.name || '',
+          rec.details || '',
+          rec.remarks || '',
+          rec.status || ''
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+        rows.push(vals.join(','));
+      });
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + encodeURIComponent(rows.join('\n'));
+      const link = document.createElement('a');
+      link.setAttribute('href', csvContent);
+      link.setAttribute('download', `CANCELLATION_TAX_DECLARATION_${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('Exported Cancellation records to CSV.', 'success');
+    }
+
+    // =========================================================================
+    // 10C. LIEN / LEVY / LIFTING LEDGER VIEW & MODAL
+    // =========================================================================
+    function syncLienNoticePills(activeNotice) {
+      const normalized = (activeNotice || 'ALL').toUpperCase();
+      document.querySelectorAll('.lien-notice-pill').forEach(pill => {
+        const val = (pill.getAttribute('data-notice-pill') || '').toUpperCase();
+        if (val === normalized) {
+          pill.classList.add('bg-[#1e3a5f]', 'text-white');
+          pill.classList.remove('text-slate-600', 'hover:text-slate-900');
+        } else {
+          pill.classList.remove('bg-[#1e3a5f]', 'text-white');
+          pill.classList.add('text-slate-600', 'hover:text-slate-900');
+        }
+      });
+    }
+
+    function setLienNoticeFilter(noticeVal, openLedgerTab = false) {
+      const select = document.getElementById('lienNoticeFilter');
+      const normalized = (noticeVal || 'ALL').toUpperCase();
+      if (select) select.value = normalized;
+      syncLienNoticePills(normalized);
+      if (openLedgerTab) {
+        switchTab('lienlevy');
+      } else {
+        renderLienLevyTable();
+      }
+    }
+
+    function backToLienLevy() {
+      closeLienLevyModal();
+      switchTab('lienlevy');
+    }
+
+    function openLienLevyModal(recordId = null, defaultNotice = null) {
+      document.getElementById('lienLevyForm').reset();
+      document.getElementById('lienEditId').value = '';
+      document.getElementById('lienDateReceived').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('lienTdNumber').value = '';
+      const activeFilterNotice = document.getElementById('lienNoticeFilter')?.value;
+      const chosenNotice = defaultNotice || (activeFilterNotice && activeFilterNotice !== 'ALL' ? activeFilterNotice : 'LIEN');
+      document.getElementById('lienNoticeType').value = chosenNotice;
+      document.getElementById('lienClassification').value = '';
+      document.getElementById('lienLevyModalTitle').textContent = 'Add Lien / Levy / Lifting Record';
+
+      if (recordId) {
+        const rec = (state.lienLevyRecords || []).find(r => r.id === recordId);
+        if (rec) {
+          document.getElementById('lienLevyModalTitle').textContent = 'Edit Lien / Levy / Lifting Record';
+          document.getElementById('lienEditId').value = rec.id;
+          document.getElementById('lienDateReceived').value = rec.dateReceived || '';
+          document.getElementById('lienTdNumber').value = rec.tdNumber || '';
+          document.getElementById('lienNoticeType').value = rec.notice || 'LIEN';
+          document.getElementById('lienClassification').value = rec.classification || '';
+        }
+      }
+
+      document.getElementById('lienLevyModal').classList.remove('hidden');
+      lucide.createIcons();
+      setTimeout(() => document.getElementById('lienTdNumber')?.focus(), 50);
+    }
+
+    function closeLienLevyModal() {
+      document.getElementById('lienLevyModal').classList.add('hidden');
+    }
+
+    function handleLienLevySubmit(e) {
+      e.preventDefault();
+      const editId = document.getElementById('lienEditId').value.trim();
+      const record = {
+        id: editId || `lien_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        dateReceived: document.getElementById('lienDateReceived').value.trim(),
+        tdNumber: document.getElementById('lienTdNumber').value.trim().toUpperCase(),
+        notice: (document.getElementById('lienNoticeType').value.trim() || 'LIEN').toUpperCase(),
+        classification: document.getElementById('lienClassification').value.trim().toUpperCase()
+      };
+
+      if (!record.dateReceived || !record.tdNumber || !record.notice || !record.classification) {
+        showToast('Please fill out Date of Received, TD No#, Notice, and Classification.', 'error');
+        return;
+      }
+
+      if (editId) {
+        state.lienLevyRecords = state.lienLevyRecords.map(r => r.id === editId ? record : r);
+        showToast('Updated ledger record.', 'success');
+      } else {
+        state.lienLevyRecords.unshift(record);
+        showToast('Added ledger record.', 'success');
+      }
+
+      saveState();
+      closeLienLevyModal();
+      refreshAllViews();
+    }
+
+    function deleteLienLevyRecord(recordId) {
+      state.lienLevyRecords = (state.lienLevyRecords || []).filter(r => r.id !== recordId);
+      saveState();
+      refreshAllViews();
+      showToast('Deleted ledger record.', 'info');
+    }
+
+    function renderLienLevyTable() {
+      const searchTerm = (document.getElementById('lienSearchTermInput')?.value || '').trim().toUpperCase();
+      const noticeFilter = (document.getElementById('lienNoticeFilter')?.value || 'ALL').toUpperCase();
+      syncLienNoticePills(noticeFilter);
+
+      const rows = (state.lienLevyRecords || [])
+        .filter(rec => {
+          if (noticeFilter !== 'ALL' && (rec.notice || '').toUpperCase() !== noticeFilter) return false;
+          return true;
+        })
+        .map(rec => {
+          const isMatch = Boolean(
+            searchTerm &&
+            (
+              (rec.tdNumber || '').toUpperCase().includes(searchTerm) ||
+              (rec.notice || '').toUpperCase().includes(searchTerm) ||
+              (rec.classification || '').toUpperCase().includes(searchTerm) ||
+              (rec.dateReceived || '').toUpperCase().includes(searchTerm)
+            )
+          );
+          return { ...rec, isMatch };
+        });
+
+      const matchingCount = rows.filter(r => r.isMatch).length;
+      const matchCounterEl = document.getElementById('lienMatchingRowsCount');
+      if (matchCounterEl) matchCounterEl.textContent = matchingCount.toLocaleString();
+
+      const tbody = document.getElementById('lienLevyTableBody');
+      if (!tbody) return;
+
+      if (rows.length === 0) {
+        const emptyLabel = noticeFilter === 'ALL' ? 'Lien / Levy / Lifting' : noticeFilter;
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-12 px-4 text-center text-xs text-slate-400">
+              No ${emptyLabel} records found. Click <span class="font-semibold text-[#1e3a5f]">+ Add Lien / Levy / Lifting</span> to add an entry.
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = rows.map(rec => {
+          const rowHighlight = rec.isMatch ? 'bg-emerald-100/80 font-semibold' : 'hover:bg-slate-50';
+          const matchBadge = rec.isMatch
+            ? `<span class="px-2 py-0.5 text-[11px] font-mono font-bold rounded bg-emerald-200 text-emerald-950">TRUE</span>`
+            : `<span class="px-2 py-0.5 text-[11px] font-mono text-slate-500">FALSE</span>`;
+
+          return `
+            <tr class="${rowHighlight} align-middle">
+              <td class="py-2 px-3 border-r border-slate-200 font-mono text-slate-700 whitespace-nowrap">${rec.dateReceived}</td>
+              <td class="py-2 px-3 border-r border-slate-200 font-mono font-bold text-[#1e3a5f] whitespace-nowrap">${rec.tdNumber}</td>
+              <td class="py-2 px-3 border-r border-slate-200 font-mono font-semibold text-slate-800 whitespace-nowrap">${rec.notice}</td>
+              <td class="py-2 px-3 border-r border-slate-200 text-slate-800">${rec.classification}</td>
+              <td class="py-2 px-3 border-r border-slate-200 text-center whitespace-nowrap">${matchBadge}</td>
+              <td class="py-2 px-3 text-center whitespace-nowrap">
+                <div class="inline-flex items-center justify-center gap-1.5">
+                  <button type="button" data-lien-edit-id="${rec.id}" class="lien-edit-btn px-2 py-1 text-[11px] font-semibold text-[#1e3a5f] hover:bg-blue-50 rounded border border-blue-200 cursor-pointer">Edit</button>
+                  <button type="button" data-lien-delete-id="${rec.id}" class="lien-delete-btn px-2 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-50 rounded border border-red-200 cursor-pointer">Delete</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const footer = document.getElementById('lienLevyFooterCount');
+      if (footer) {
+        footer.textContent = `Showing ${rows.length} of ${(state.lienLevyRecords || []).length} ledger records`;
+      }
+    }
+
+    function exportLienLevyCSV() {
+      const headers = ['DATE OF RECEIVED', 'TD NO#', 'NOTICE', 'CLASSIFICATION'];
+      const rows = [headers.join(',')];
+      (state.lienLevyRecords || []).forEach(rec => {
+        const vals = [
+          rec.dateReceived || '',
+          rec.tdNumber || '',
+          rec.notice || '',
+          rec.classification || ''
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+        rows.push(vals.join(','));
+      });
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + encodeURIComponent(rows.join('\n'));
+      const link = document.createElement('a');
+      link.setAttribute('href', csvContent);
+      link.setAttribute('download', `DATA_NOTICE_LIEN_LEVY_LIFTING_LEDGER_${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('Exported Lien / Levy / Lifting Ledger to CSV.', 'success');
+    }
+
+    // =========================================================================
+    // 11. CSV EXPORT & NAVIGATION TABS
+    // =========================================================================
+    function exportToCSV() {
+      const headers = CATEGORIES.map(c => c.label);
+      const maxLen = Math.max(0, ...CATEGORIES.map(c => (state.columns[c.id] || []).length));
+
+      const rows = [headers.join(',')];
+      for (let r = 0; r < maxLen; r++) {
+        const rowVals = CATEGORIES.map(c => {
+          const val = (state.columns[c.id] || [])[r] || '';
+          return `"${val}"`;
+        });
+        rows.push(rowVals.join(','));
+      }
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + encodeURIComponent(rows.join('\n'));
+      const link = document.createElement('a');
+      link.setAttribute('href', csvContent);
+      link.setAttribute('download', `F-SERIES_DATA_LIST_${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('Exported Category Tracking Grid to CSV.', 'success');
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['dashboard', 'grid', 'cancellation', 'lienlevy', 'search', 'table'].forEach(name => {
+        const viewEl = document.getElementById(`view-${name}`);
+        const btnEl = document.getElementById(`tab-${name}`);
+        if (viewEl) {
+          viewEl.classList.toggle('hidden', name !== tabName);
+        }
+        if (btnEl) {
+          if (name === tabName) {
+            btnEl.classList.add('border-[#1e3a5f]', 'text-[#1e3a5f]', 'font-semibold');
+            btnEl.classList.remove('border-transparent', 'text-slate-600', 'font-medium');
+          } else {
+            btnEl.classList.remove('border-[#1e3a5f]', 'text-[#1e3a5f]', 'font-semibold');
+            btnEl.classList.add('border-transparent', 'text-slate-600', 'font-medium');
+          }
+        }
+      });
+
+      if (tabName === 'dashboard') renderKPIs();
+      if (tabName === 'grid') renderGrid();
+      if (tabName === 'cancellation') renderCancellationTable();
+      if (tabName === 'lienlevy') renderLienLevyTable();
+      if (tabName === 'search') renderSearchView();
+      if (tabName === 'table') renderMasterTable();
+      safeCreateIcons();
+    }
+
+    function safeCreateIcons() {
+      try {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      } catch (err) {
+        console.warn('Icon rendering skipped:', err);
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const bgMap = {
+        success: 'bg-emerald-800 border-emerald-600 text-white',
+        error: 'bg-red-800 border-red-600 text-white',
+        info: 'bg-slate-900 border-slate-700 text-white'
+      };
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg border text-xs font-medium flex items-center gap-2 transition-all ${bgMap[type] || bgMap.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 250);
+      }, 3200);
+    }
+
+    function refreshAllViews() {
+      renderKPIs();
+      renderGrid();
+      renderCancellationTable();
+      renderLienLevyTable();
+      if (state.activeTab === 'search') renderSearchView();
+      if (state.activeTab === 'table') renderMasterTable();
+      safeCreateIcons();
+    }
+
+    function populateSearchFilters() {
+      const categorySelect = document.getElementById('advSearchCategory');
+      if (!categorySelect) return;
+      categorySelect.innerHTML = `<option value="ALL">All 11 Categories</option>` +
+        CATEGORIES.map(cat => `<option value="${cat.id}">${cat.label}</option>`).join('');
+    }
+
+    function bindAllEventListeners() {
+      // Tab navigation buttons
+      document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.getAttribute('data-tab');
+          if (tab) switchTab(tab);
+        });
+      });
+
+      // Top toolbar & grid/dashboard action buttons
+      document.getElementById('headerAddTdBtn')?.addEventListener('click', () => openAddModal());
+      document.getElementById('headerBulkImportBtn')?.addEventListener('click', () => openBulkModal());
+      document.getElementById('exportCsvBtn')?.addEventListener('click', exportToCSV);
+      document.getElementById('headerClearAllBtn')?.addEventListener('click', confirmClearAllData);
+
+      document.getElementById('gridAddTdBtn')?.addEventListener('click', () => openAddModal());
+      document.getElementById('gridBulkImportBtn')?.addEventListener('click', () => openBulkModal());
+      document.getElementById('gridClearAllBtn')?.addEventListener('click', confirmClearAllData);
+
+      document.getElementById('dashOpenCancellationBtn')?.addEventListener('click', () => switchTab('cancellation'));
+      document.getElementById('dashAddCancellationBtn')?.addEventListener('click', () => openCancellationModal());
+      document.getElementById('dashOpenLienLevyBtn')?.addEventListener('click', () => setLienNoticeFilter('ALL', true));
+      document.getElementById('dashJumpLevyBtn')?.addEventListener('click', () => setLienNoticeFilter('LEVY', true));
+      document.getElementById('dashAddLienLevyBtn')?.addEventListener('click', () => openLienLevyModal());
+
+      // Cancellation view controls & form
+      document.getElementById('addCancellationBtn')?.addEventListener('click', () => openCancellationModal());
+      document.getElementById('exportCancellationCsvBtn')?.addEventListener('click', exportCancellationCSV);
+      document.getElementById('cancelKeywordInput')?.addEventListener('input', renderCancellationTable);
+      document.getElementById('cancelStatusFilter')?.addEventListener('change', renderCancellationTable);
+      document.getElementById('cancellationForm')?.addEventListener('submit', handleCancellationSubmit);
+      document.getElementById('closeCancellationModalBtn')?.addEventListener('click', closeCancellationModal);
+      document.getElementById('cancelCancellationModalBtn')?.addEventListener('click', closeCancellationModal);
+      document.getElementById('backToCancellationBtn')?.addEventListener('click', backToCancellation);
+      document.getElementById('cancelTdNumber')?.addEventListener('input', (e) => {
+        e.target.value = e.target.value.toUpperCase();
+      });
+
+      // Lien / Levy / Lifting controls & form
+      document.getElementById('addLienLevyBtn')?.addEventListener('click', () => openLienLevyModal());
+      document.getElementById('exportLienLevyCsvBtn')?.addEventListener('click', exportLienLevyCSV);
+      document.getElementById('lienSearchTermInput')?.addEventListener('input', renderLienLevyTable);
+      document.getElementById('lienNoticeFilter')?.addEventListener('change', (e) => {
+        setLienNoticeFilter(e.target.value, false);
+      });
+      document.querySelectorAll('.lien-notice-pill[data-notice-pill]').forEach(pill => {
+        pill.addEventListener('click', () => {
+          setLienNoticeFilter(pill.getAttribute('data-notice-pill') || 'ALL', false);
+        });
+      });
+      document.getElementById('lienLevyForm')?.addEventListener('submit', handleLienLevySubmit);
+      document.getElementById('closeLienLevyModalBtn')?.addEventListener('click', closeLienLevyModal);
+      document.getElementById('cancelLienLevyModalBtn')?.addEventListener('click', closeLienLevyModal);
+      document.getElementById('backToLienLevyBtn')?.addEventListener('click', backToLienLevy);
+      document.getElementById('lienTdNumber')?.addEventListener('input', (e) => {
+        e.target.value = e.target.value.toUpperCase();
+      });
+
+      // Add TD & Bulk Import forms
+      document.getElementById('addTdForm')?.addEventListener('submit', handleAddTdSubmit);
+      document.getElementById('closeAddTdModalBtn')?.addEventListener('click', closeAddModal);
+      document.getElementById('cancelAddTdBtn')?.addEventListener('click', closeAddModal);
+      document.getElementById('newTdInput')?.addEventListener('input', (e) => {
+        e.target.value = e.target.value.toUpperCase();
+      });
+
+      document.getElementById('bulkImportForm')?.addEventListener('submit', handleBulkImportSubmit);
+      document.getElementById('closeBulkModalBtn')?.addEventListener('click', closeBulkModal);
+      document.getElementById('cancelBulkModalBtn')?.addEventListener('click', closeBulkModal);
+
+      // Inspector modal controls
+      document.getElementById('closeInspectorModalBtn')?.addEventListener('click', closeInspectorModal);
+      document.getElementById('cancelInspectorBtn')?.addEventListener('click', closeInspectorModal);
+      document.getElementById('saveInspectorBtn')?.addEventListener('click', saveInspectorChanges);
+      document.getElementById('deleteInspectorRecordBtn')?.addEventListener('click', deleteCurrentRecord);
+      document.getElementById('copyTdBtn')?.addEventListener('click', copyTDToClipboard);
+
+      // Search & Master Table controls
+      document.getElementById('resetSearchFiltersBtn')?.addEventListener('click', resetSearchFilters);
+      document.getElementById('advSearchQuery')?.addEventListener('input', renderSearchView);
+      document.getElementById('advSearchCategory')?.addEventListener('change', renderSearchView);
+      document.getElementById('advSearchPrefix')?.addEventListener('change', renderSearchView);
+      document.getElementById('advSearchOverlap')?.addEventListener('change', renderSearchView);
+
+      document.getElementById('masterTableFilter')?.addEventListener('input', () => {
+        state.tablePage = 1;
+        renderMasterTable();
+      });
+      document.getElementById('masterPageSize')?.addEventListener('change', (e) => {
+        state.tablePageSize = parseInt(e.target.value, 10) || 25;
+        state.tablePage = 1;
+        renderMasterTable();
+      });
+      document.getElementById('prevPageBtn')?.addEventListener('click', () => changeTablePage(-1));
+      document.getElementById('nextPageBtn')?.addEventListener('click', () => changeTablePage(1));
+
+      // Header quick search
+      document.getElementById('quickSearchInput')?.addEventListener('input', (e) => {
+        state.quickSearch = e.target.value;
+        const clearBtn = document.getElementById('clearQuickSearch');
+        if (clearBtn) {
+          clearBtn.classList.toggle('hidden', !state.quickSearch);
+        }
+        renderGrid();
+      });
+
+      document.getElementById('clearQuickSearch')?.addEventListener('click', () => {
+        state.quickSearch = '';
+        const input = document.getElementById('quickSearchInput');
+        if (input) input.value = '';
+        document.getElementById('clearQuickSearch')?.classList.add('hidden');
+        renderGrid();
+      });
+
+      // Delegated clicks for dynamic elements (grid cells, dashboard cards, table row actions)
+      document.addEventListener('click', (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
+
+        const dashCard = target.closest('.dash-cat-card');
+        if (dashCard) {
+          const catId = dashCard.getAttribute('data-dash-cat');
+          switchTab('grid');
+          if (catId) {
+            showToast(`Viewing Category Tracking Grid (${catId}).`, 'info');
+          }
+          return;
+        }
+
+        const gridCell = target.closest('.grid-td-cell');
+        if (gridCell) {
+          const catId = gridCell.getAttribute('data-cat-id');
+          const rowIndex = parseInt(gridCell.getAttribute('data-row-index') || '0', 10);
+          const cellRef = gridCell.getAttribute('data-cell-ref') || '';
+          const tdNumber = decodeURIComponent(gridCell.getAttribute('data-td-number') || '');
+          if (tdNumber) {
+            selectAndInspectCell(catId, rowIndex, cellRef, tdNumber);
+          }
+          return;
+        }
+
+        const inspectTrigger = target.closest('.inspect-td-trigger');
+        if (inspectTrigger) {
+          const tdNumber = decodeURIComponent(inspectTrigger.getAttribute('data-inspect-td') || '');
+          if (tdNumber) openInspectorModal(tdNumber);
+          return;
+        }
+
+        const cancelEditBtn = target.closest('.cancel-edit-btn');
+        if (cancelEditBtn) {
+          const id = cancelEditBtn.getAttribute('data-cancel-edit-id');
+          if (id) openCancellationModal(id);
+          return;
+        }
+
+        const cancelDeleteBtn = target.closest('.cancel-delete-btn');
+        if (cancelDeleteBtn) {
+          const id = cancelDeleteBtn.getAttribute('data-cancel-delete-id');
+          if (id) deleteCancellationRecord(id);
+          return;
+        }
+
+        const lienEditBtn = target.closest('.lien-edit-btn');
+        if (lienEditBtn) {
+          const id = lienEditBtn.getAttribute('data-lien-edit-id');
+          if (id) openLienLevyModal(id);
+          return;
+        }
+
+        const lienDeleteBtn = target.closest('.lien-delete-btn');
+        if (lienDeleteBtn) {
+          const id = lienDeleteBtn.getAttribute('data-lien-delete-id');
+          if (id) deleteLienLevyRecord(id);
+        }
+      });
+    }
+
+    // Boot application reliably on DOMContentLoaded
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        loadState();
+        populateSearchFilters();
+        bindAllEventListeners();
+        refreshAllViews();
+        switchTab(state.activeTab || 'dashboard');
+      } catch (err) {
+        console.error('Initialization error:', err);
+        showToast('App loaded with recovery fallback.', 'error');
+      }
+    });
+  </script>
+</body>
+</html>
